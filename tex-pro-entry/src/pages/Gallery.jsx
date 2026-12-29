@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
-import { base44 } from "@/api/base44Client";
+import { useEffect, useMemo, useState } from "react";
+import { listVideos } from "@/api/gallery";
+import { useGalleryPhotos } from "@/hooks/useGalleryPhotos";
 import { Image } from "@/components/ui/image";
 import { X, ChevronLeft, ChevronRight, Film, ChevronDown } from "lucide-react";
 import SiteHeader from "@/components/layout/SiteHeader";
@@ -7,72 +8,50 @@ import SiteFooter from "@/components/layout/SiteFooter";
 
 const CATEGORIES = ["All", "Residential", "Commercial", "Gates", "Storage Facilities", "Metal Buildings"];
 const VIDEO_INITIAL = 6;
+const videoCategory = {
+  "Commercial & Loading Docks": "Commercial",
+  "Gates & Access Control": "Gates",
+  "Metal Buildings & Shops": "Metal Buildings",
+};
 
 export default function Gallery() {
-  const [images, setImages] = useState([]);
+  const { photos, loading } = useGalleryPhotos();
   const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("All");
   const [lightbox, setLightbox] = useState(null);
   const [videoLimit, setVideoLimit] = useState(VIDEO_INITIAL);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [imgs, vids] = await Promise.all([
-      base44.entities.GalleryPhoto.list("-created_date", 200).catch(() => []),
-      base44.entities.GalleryVideo.list("-created_date", 200).catch(() => [])]
-      );
-      // Dedupe by imageUrl to keep the gallery clean
-      const seen = new Set();
-      setImages((imgs || []).
-      filter((i) => {
-        if (!i.imageUrl || seen.has(i.imageUrl)) return false;
-        seen.add(i.imageUrl);
-        return true;
-      }).
-      sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));
-      const vSeen = new Set();
-      setVideos((vids || []).filter((v) => {
-        if (!v.video_url || vSeen.has(v.video_url)) return false;
-        vSeen.add(v.video_url);
-        return true;
-      }));
-    } catch {
-      setImages([]);setVideos([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {load();}, [load]);
-
-  // Live-sync when the admin manager changes categories/order
-  useEffect(() => {
-    const unsubscribe = base44.entities.GalleryPhoto.subscribe((event) => {
-      setImages((prev) => {
-        if (event.type === "create" && event.data?.imageUrl) {
-          return [...prev, event.data].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-        }
-        if (event.type === "update" && event.data?.id) {
-          return prev.map((p) => p.id === event.data.id ? { ...p, ...event.data } : p);
-        }
-        if (event.type === "delete" && event.id) {
-          return prev.filter((p) => p.id !== event.id);
-        }
-        return prev;
-      });
+  const images = useMemo(() => {
+    const seen = new Set();
+    return photos.filter(({ imageUrl }) => {
+      if (!imageUrl || seen.has(imageUrl)) return false;
+      seen.add(imageUrl);
+      return true;
     });
-    return unsubscribe;
+  }, [photos]);
+
+  useEffect(() => {
+    let active = true;
+    listVideos().then((result) => {
+      if (!active) return;
+      const unique = new Map();
+      for (const video of result) {
+        if (!unique.has(video.video_url)) unique.set(video.video_url, video);
+      }
+      setVideos([...unique.values()]);
+    }).catch((error) => console.error('Could not load gallery videos.', error.message));
+    return () => { active = false; };
   }, []);
 
   const visiblePhotos = filter === "All" ? images : images.filter((i) => i.category === filter);
-  const visibleVideos = filter === "All" ? videos : videos.filter((v) => v.category === filter);
+  const visibleVideos = filter === "All" ? videos : videos.filter((v) => (videoCategory[v.category] ?? v.category) === filter);
   const featuredVideos = visibleVideos.slice(0, videoLimit);
   const hasMoreVideos = visibleVideos.length > videoLimit;
 
-  const next = () => setLightbox((i) => i === null ? i : (i + 1) % visiblePhotos.length);
-  const prev = () => setLightbox((i) => i === null ? i : (i - 1 + visiblePhotos.length) % visiblePhotos.length);
+  const selectedPhoto = lightbox === null ? null : visiblePhotos[lightbox];
+
+  const next = () => setLightbox((i) => i === null || !visiblePhotos.length ? null : (i + 1) % visiblePhotos.length);
+  const prev = () => setLightbox((i) => i === null || !visiblePhotos.length ? null : (i - 1 + visiblePhotos.length) % visiblePhotos.length);
 
   useEffect(() => {
     if (lightbox === null) return;
@@ -208,7 +187,7 @@ export default function Gallery() {
       </main>
 
       {/* Photo lightbox */}
-      {lightbox !== null && visiblePhotos[lightbox] &&
+      {selectedPhoto &&
       <div className="fixed inset-0 z-[60] bg-primary/95 backdrop-blur-sm items-center flex" onClick={() => setLightbox(null)}>
           <button onClick={() => setLightbox(null)} aria-label="Close" className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center text-primary-foreground hover:text-accent">
             <X className="w-7 h-7" />
@@ -220,7 +199,7 @@ export default function Gallery() {
             <ChevronRight className="w-8 h-8" />
           </button>
           <figure className="max-w-5xl w-full mx-6" onClick={(e) => e.stopPropagation()}>
-            <Image src={visiblePhotos[lightbox].imageUrl} alt="" fittingType="fit" className="w-full max-h-[78vh] object-contain" />
+            <Image src={selectedPhoto.imageUrl} alt="" fittingType="fit" className="w-full max-h-[78vh] object-contain" />
           </figure>
         </div>
       }

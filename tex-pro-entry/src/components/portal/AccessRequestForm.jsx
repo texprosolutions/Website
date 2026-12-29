@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { useWebsiteIntake } from "@/api/useWebsiteIntake";
 import { Loader2, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -8,6 +8,7 @@ export default function AccessRequestForm() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const { toast } = useToast();
+  const sendRequest = useWebsiteIntake("portal");
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -15,8 +16,7 @@ export default function AccessRequestForm() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await base44.entities.PortalAccessRequest.create({ ...form, status: "pending" });
-      base44.functions.invoke("notifySubmission", { type: "portal", data: form }).catch(() => {});
+      await sendRequest(form, new FormData(e.currentTarget).get("website"));
       setDone(true);
       toast({ title: "Request submitted", description: "We'll review it and contact you within 1-2 business days." });
     } catch (err) {
@@ -40,6 +40,9 @@ export default function AccessRequestForm() {
 
   return (
     <form onSubmit={submit} className="bg-background border border-border p-6 space-y-5">
+      <div hidden aria-hidden="true">
+        <input name="website" tabIndex={-1} autoComplete="off" />
+      </div>
       <div className="grid sm:grid-cols-2 gap-5">
         <Field label="Full Name *">
           <input required value={form.name} onChange={set("name")} className="w-full bg-transparent border-0 focus:outline-none py-1 text-primary" />

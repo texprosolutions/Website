@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, ChevronLeft, Loader2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { useWebsiteIntake } from "@/api/useWebsiteIntake";
 import { useToast } from "@/components/ui/use-toast";
 
 const TILES = [
@@ -20,6 +20,7 @@ export default function QuoteForm() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const { toast } = useToast();
+  const sendRequest = useWebsiteIntake("quote");
 
   const update = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -27,9 +28,7 @@ export default function QuoteForm() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await base44.entities.QuoteRequest.create({ ...form, project_type: type });
-      base44.analytics.track({ eventName: "quote_submitted" });
-      base44.functions.invoke("notifySubmission", { type: "quote", data: { ...form, project_type: type } }).catch(() => {});
+      await sendRequest({ ...form, project_type: type }, new FormData(e.currentTarget).get("website"));
       setDone(true);
       toast({ title: "Request received", description: "We'll be in touch within one business day." });
     } catch (err) {
@@ -58,6 +57,9 @@ export default function QuoteForm() {
 
   return (
     <form onSubmit={submit} className="bg-background border border-border p-8 sm:p-10">
+      <div hidden aria-hidden="true">
+        <input name="website" tabIndex={-1} autoComplete="off" />
+      </div>
       {/* Step indicator */}
       <div className="flex items-center gap-3 mb-8">
         {[1, 2].map((n) => (

@@ -1,3 +1,4 @@
+import { websiteMedia } from "@/api/gallery";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { Image } from "@/components/ui/image";
@@ -6,9 +7,9 @@ import { useGalleryPhotos } from "@/hooks/useGalleryPhotos";
 // User-designated featured photo per category (takes priority over auto-selected).
 const FEATURED_OVERRIDE = {
   Residential:
-    "https://base44.app/api/apps/6a89b8b2ea1c2593fbb473b8/files/mp/public/6a89b8b2ea1c2593fbb473b8/a044a84e3_11e43c3f3_IMG_2482.jpg",
+    websiteMedia("legacy/gallery/a044a84e3_11e43c3f3_IMG_2482.jpg"),
   "Metal Buildings":
-    "https://base44.app/api/apps/6a89b8b2ea1c2593fbb473b8/files/mp/public/6a89b8b2ea1c2593fbb473b8/9983f21bc_1417d16c5_IMG_7347.jpg",
+    websiteMedia("legacy/gallery/9983f21bc_1417d16c5_IMG_7347.jpg"),
 };
 
 const CATEGORIES = [

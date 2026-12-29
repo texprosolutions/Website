@@ -1,3 +1,4 @@
+import { websiteMedia } from "@/api/gallery";
 import { useMemo } from "react";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
@@ -20,11 +21,11 @@ const CAT_MAP = {
 // over the auto-selected GalleryPhoto image.
 const PHOTO_OVERRIDE = {
   "overhead-door":
-    "https://base44.app/api/apps/6a89b8b2ea1c2593fbb473b8/files/mp/public/6a89b8b2ea1c2593fbb473b8/38cef8a2a_322558e0a_IMG_1425.jpg",
+    websiteMedia("legacy/gallery/38cef8a2a_322558e0a_IMG_1425.jpg"),
   "residential":
-    "https://base44.app/api/apps/6a89b8b2ea1c2593fbb473b8/files/mp/public/6a89b8b2ea1c2593fbb473b8/a044a84e3_11e43c3f3_IMG_2482.jpg",
+    websiteMedia("legacy/gallery/a044a84e3_11e43c3f3_IMG_2482.jpg"),
   "loading-dock":
-    "https://base44.app/api/apps/6a89b8b2ea1c2593fbb473b8/files/mp/public/6a89b8b2ea1c2593fbb473b8/922cf2b7a_dock_leveler.jpg",
+    websiteMedia("legacy/gallery/922cf2b7a_dock_leveler.jpg"),
 };
 
 export default function Services() {

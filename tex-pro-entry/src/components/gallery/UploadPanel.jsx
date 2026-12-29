@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { publishPhoto } from "@/api/gallery";
 import { Loader2, Upload } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -28,8 +28,7 @@ export default function UploadPanel({ onUploaded }) {
     }
     setSubmitting(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await base44.entities.GalleryPhoto.create({ imageUrl: file_url, category, sortOrder: Number(sortOrder) || 0 });
+      await publishPhoto(file, category, Number(sortOrder) || 0);
       toast({ title: "Photo published", description: "Added to your gallery." });
       setCategory("Residential");
       setSortOrder(0);

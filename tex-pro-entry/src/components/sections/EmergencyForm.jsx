@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Loader2, AlertTriangle } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { useWebsiteIntake } from "@/api/useWebsiteIntake";
 import { useToast } from "@/components/ui/use-toast";
 
 const PHONE_HREF = "tel:+19035041803";
@@ -18,6 +18,7 @@ export default function EmergencyForm({ initialDetails }) {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const { toast } = useToast();
+  const sendRequest = useWebsiteIntake("emergency");
 
   const update = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -25,30 +26,9 @@ export default function EmergencyForm({ initialDetails }) {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const detail = `EMERGENCY REPORT: ${form.project_details}`;
-      await base44.entities.QuoteRequest.create({
-        name: form.name,
-        email: "emergency@texpro.field",
-        phone: form.phone,
-        project_type: "Other",
-        service: "Custom / Other",
-        project_details: detail,
-        status: "new"
-      });
-      base44.functions.invoke("notifySubmission", {
-        type: "emergency",
-        data: {
-          name: form.name,
-          email: "emergency@texpro.field",
-          phone: form.phone,
-          project_type: "Emergency",
-          service: "Emergency Repair",
-          project_details: detail
-        }
-      }).catch(() => {});
-      base44.analytics.track({ eventName: "emergency_submitted" });
+      await sendRequest(form, new FormData(e.currentTarget).get("website"));
       setDone(true);
-      toast({ title: "Emergency report received", description: "A dispatcher is reviewing it now." });
+      toast({ title: "Emergency report received", description: "Call our office for the fastest response." });
     } catch (err) {
       toast({ variant: "destructive", title: "Something went wrong", description: err?.message || "Please call instead." });
     } finally {
@@ -64,7 +44,7 @@ export default function EmergencyForm({ initialDetails }) {
         </div>
         <h3 className="mt-6 font-heading font-bold text-2xl text-primary">Report received.</h3>
         <p className="mt-2 text-muted-foreground max-w-md mx-auto">
-          A TexPro dispatcher is reviewing your report. For the fastest response, call us now.
+          Your report has been saved. For the fastest response, call us now.
         </p>
         <a
           href={PHONE_HREF}
@@ -78,6 +58,9 @@ export default function EmergencyForm({ initialDetails }) {
 
   return (
     <form onSubmit={submit} className="bg-background border-2 border-accent p-8 sm:p-10">
+      <div hidden aria-hidden="true">
+        <input name="website" tabIndex={-1} autoComplete="off" />
+      </div>
       <div className="flex items-center gap-2 font-mono-tech text-xs text-accent mb-6">
         <AlertTriangle className="w-4 h-4" /> EMERGENCY REPORT
       </div>

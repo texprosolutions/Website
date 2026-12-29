@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { listPhotos, reorderPhotos, updatePhoto } from "@/api/gallery";
+import { useAuth } from "@/lib/AuthContext";
 import { Image } from "@/components/ui/image";
 import { Lock, Loader2, GripVertical, Upload, Film, Trash2 } from "lucide-react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
@@ -16,8 +17,8 @@ const FILTERS = ["All", ...CATEGORIES];
 export default function GalleryAdmin() {
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [authChecked, setAuthChecked] = useState(false);
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [saving, setSaving] = useState({});
   const [reordering, setReordering] = useState(false);
   const [filter, setFilter] = useState("All");
@@ -27,33 +28,25 @@ export default function GalleryAdmin() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await base44.entities.GalleryPhoto.list("-created_date", 500);
-      setPhotos((list || []).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));
-    } catch {
-      setPhotos([]);
+      setPhotos(await listPhotos());
+    } catch (error) {
+      toast({ variant: "destructive", title: "Could not load gallery", description: error.message });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const me = await base44.auth.me();
-        setIsAdmin(me?.role === "admin");
-      } catch {
-        setIsAdmin(false);
-      } finally {
-        setAuthChecked(true);
-      }
-    })();
-    load();
-  }, [load]);
+    if (isAdmin) void load();
+  }, [isAdmin, load]);
 
   const saveField = async (id, patch) => {
     setSaving((s) => ({ ...s, [id]: true }));
     try {
-      await base44.entities.GalleryPhoto.update(id, patch);
+      await updatePhoto(id, {
+        ...("category" in patch ? { category: patch.category } : {}),
+        ...("sortOrder" in patch ? { sort_order: patch.sortOrder } : {}),
+      });
       setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
     } catch (err) {
       toast({ variant: "destructive", title: "Update failed", description: err?.message || "Try again." });
@@ -67,7 +60,7 @@ export default function GalleryAdmin() {
     if (!window.confirm("Remove this photo from the gallery?")) return;
     setSaving((s) => ({ ...s, [id]: "deleting" }));
     try {
-      await base44.entities.GalleryPhoto.delete(id);
+      await updatePhoto(id, { archived_at: new Date().toISOString() });
       setPhotos((prev) => prev.filter((p) => p.id !== id));
       toast({ title: "Photo removed", description: "Live gallery updated." });
     } catch (err) {
@@ -88,7 +81,7 @@ export default function GalleryAdmin() {
     setPhotos(withOrder);
     setReordering(true);
     try {
-      await base44.entities.GalleryPhoto.bulkUpdate(withOrder.map((p) => ({ id: p.id, sortOrder: p.sortOrder })));
+      await reorderPhotos(withOrder);
       toast({ title: "Order saved", description: "Live gallery updated." });
     } catch (err) {
       toast({ variant: "destructive", title: "Reorder failed", description: err?.message || "Try again." });
@@ -97,14 +90,6 @@ export default function GalleryAdmin() {
       setReordering(false);
     }
   };
-
-  if (!authChecked) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-6 h-6 animate-spin text-accent" />
-      </div>
-    );
-  }
 
   if (!isAdmin) {
     return (

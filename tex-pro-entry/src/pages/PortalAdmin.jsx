@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { dataOrThrow, websiteClient } from "@/api/supabase";
 import { useAuth } from "@/lib/AuthContext";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
@@ -21,7 +21,9 @@ export default function PortalAdmin() {
 
   const load = async () => {
     try {
-      const data = await base44.entities.PortalAccessRequest.list("-created_date", 200);
+      const data = dataOrThrow(await websiteClient().from("portal_access_requests")
+        .select("id,name,email,phone,company,message,description,status")
+        .order("created_at", { ascending: false }).limit(200));
       setRequests(data);
     } catch (err) {
       setRequests([]);
@@ -29,12 +31,13 @@ export default function PortalAdmin() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (user?.role === "admin") void load(); }, [user?.role]);
 
   const setStatus = async (id, status) => {
     setBusy(id);
     try {
-      await base44.entities.PortalAccessRequest.update(id, { status });
+      dataOrThrow(await websiteClient().from("portal_access_requests")
+        .update({ status }).eq("id", id).select("id").single());
       setRequests((rs) => (rs || []).map((r) => (r.id === id ? { ...r, status } : r)));
       toast({ title: `Marked ${status}` });
     } catch (err) {
@@ -93,8 +96,8 @@ export default function PortalAdmin() {
                         <span><a href={`tel:${r.phone}`} className="hover:text-accent">{r.phone}</a></span>
                         {r.company && <span className="sm:col-span-2">Company: {r.company}</span>}
                       </div>
-                      {r.reason && (
-                        <p className="mt-3 text-sm text-primary/80 border-l-2 border-accent/40 pl-3">{r.reason}</p>
+                      {(r.message || r.description) && (
+                        <p className="mt-3 text-sm text-primary/80 border-l-2 border-accent/40 pl-3">{r.message || r.description}</p>
                       )}
                     </div>
                     <div className="flex lg:flex-col gap-2 lg:w-40">

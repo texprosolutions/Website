@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin, Clock, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
-const VERTEX_URL = "https://portal.texprosolutionsllc.com";
+const VERTEX_URL = "https://app.texprosolutionsllc.com";
 const SERVICE_AREAS = ["Tyler", "Longview", "Mineola", "Sulphur Springs", "Dallas–Fort Worth"];
 const SERVICES = [
   { label: "Overhead Doors", to: "/services" },

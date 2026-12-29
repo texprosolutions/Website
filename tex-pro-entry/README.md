@@ -1,77 +1,28 @@
-# Base44 Project
+# TexPro Solutions public website
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+React and Vite frontend for texprosolutionsllc.com. Customer portal links go to the existing Vertex app. This repository builds and deploys only the public website.
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+## Local development
 
-## Prerequisites
+Use Node.js 24. Copy `.env.example` to `.env.local` and set the website project's publishable key. The URL and publishable key are browser configuration. Set provider secrets only in Supabase.
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
-
-See the [Base44 CLI docs](https://docs.base44.com/developers/references/cli/get-started/overview) if you want to run Base44 commands directly.
-
-## Run Locally
-
-Run the full local development environment from the project root:
-
-```bash
-base44 dev
-```
-
-`base44 dev` starts the local Base44 development backend and, when this app is configured for it, also starts the frontend dev server for you. Use the frontend URL printed by the command.
-
-For example, when the Base44 project config includes a `serveCommand`, `base44 dev` can launch the frontend too:
-
-```json5
-{
-  "site": {
-    "serveCommand": "npm run dev"
-  }
-}
-```
-
-In a Base44 project this lives in `base44/config.jsonc`.
-
-## Run Only The Frontend
-
-If you only want to work on the frontend against the hosted Base44 backend, run:
-
-```bash
+```sh
+npm ci
 npm run dev
+npm run lint
+npm run build
 ```
 
-Open the local URL printed by Vite.
+## Cloudflare Pages
 
-## Use The Hosted Backend
+Use the GitHub repository `texprosolutions/Website` and Git branch `migration/supabase-website` for preview. The project root is `tex-pro-entry`, the build command is `npm run build` and the output is `dist`. Set the Node version to 24 and supply the same two public Supabase variables in Pages. The build includes a single-page-app fallback for direct links.
 
-For frontend-only development, create or update `.env.local` in the project root:
+Register the exact Pages preview origin in the Supabase Edge Function secret `WEBSITE_ALLOWED_ORIGINS`, alongside any other approved preview origins. The function already allows the apex and www production origins. Set the Supabase Auth site URL to the apex public URL and allow the exact preview and production URLs used by sign-in, signup confirmation and password recovery. Google sign-in is available when its Supabase provider and redirect URLs are configured and `VITE_GOOGLE_SIGN_IN=true`. The existing users can use the password reset flow when Auth email delivery is configured.
 
-```bash
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=https://your-app.base44.app
-```
+## Supabase
 
-`VITE_BASE44_APP_ID` identifies the Base44 app.
+The website uses `texpro-website` and its existing gallery, requests and `website_admins` tables. Public gallery queries select active photos and video entries. Customer request rows and uploaded-media changes are protected by database policies. The deployed `website-intake` function validates and writes the three request types and queues their office notifications. The function source is in `supabase/functions/website-intake`.
 
-`VITE_BASE44_APP_BASE_URL` tells the Base44 Vite plugin where to send local `/api` requests. Point it at your deployed Base44 app URL when you want the local frontend to use the hosted backend.
+Configure `RESEND_API_KEY` and `WEBSITE_EMAIL_FROM` as Edge Function secrets. The sender must be verified in Resend. If scheduling notification retries, call the same function with a server-managed `x-website-cron` header matching a high-entropy `WEBSITE_CRON_SECRET` stored in Supabase. Confirm receipt of all three notification types in the office inbox. Supabase Auth email confirmation and recovery use the separate Auth SMTP configuration.
 
-When you use `base44 dev`, the command injects the local Base44 values for you, so `.env.local` is mainly needed for frontend-only workflows.
-
-## Publish Your Changes
-
-After pushing your changes to git, open the Base44 dashboard and publish the app:
-
-```bash
-base44 dashboard open
-```
-
-## Docs & Support
-
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
-
-Base44 CLI command reference: [https://docs.base44.com/developers/references/cli/commands/introduction](https://docs.base44.com/developers/references/cli/commands/introduction)
-
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+Before any production cutover, compare Base44 request and gallery records against Supabase again to capture any changes since the staging transfer. Verify the Pages preview, forms and notification delivery, gallery, and admin sign-in. Keep the existing Base44 app available through cutover and verify the public domain and rollback procedure before retiring it.

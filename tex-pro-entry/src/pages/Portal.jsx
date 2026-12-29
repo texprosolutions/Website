@@ -4,7 +4,7 @@ import AccessRequestForm from "@/components/portal/AccessRequestForm";
 import { ArrowUpRight, Lock } from "lucide-react";
 
 // Published Vertex customer portal
-const VERTEX_APP_URL = "https://portal.texprosolutionsllc.com";
+const VERTEX_APP_URL = "https://app.texprosolutionsllc.com";
 
 export default function Portal() {
   return (

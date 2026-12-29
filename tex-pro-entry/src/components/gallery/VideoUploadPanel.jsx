@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { publishVideo } from "@/api/gallery";
 import { Loader2, Upload, Film } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -23,10 +23,7 @@ export default function VideoUploadPanel({ onUploaded }) {
     }
     setSubmitting(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      let thumbnail_url = "";
-      if (thumb) thumbnail_url = (await base44.integrations.Core.UploadFile({ file: thumb })).file_url;
-      await base44.entities.GalleryVideo.create({ ...form, video_url: file_url, thumbnail_url });
+      await publishVideo(file, thumb, form);
       toast({ title: "Video published", description: "Added to the project video showcase." });
       setForm({ title: "", location: "", category: "Residential", year: "", description: "", is_featured: false });
       setFile(null);
