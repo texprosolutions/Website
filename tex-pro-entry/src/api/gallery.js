@@ -28,7 +28,7 @@ export async function listVideos() {
 
 export function watchPhotos(onChange) {
   if (!supabase) return;
-  const channel = supabase.channel('website-gallery')
+  const channel = supabase.channel('website-gallery-' + crypto.randomUUID())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_photos' }, onChange)
     .subscribe();
   return () => { void supabase.removeChannel(channel); };
